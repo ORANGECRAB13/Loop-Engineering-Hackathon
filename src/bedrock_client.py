@@ -9,7 +9,18 @@ ResourceNotFoundException ("use case details ... not been submitted") on
 first contact. reason() now retries transient failures with exponential
 backoff and raises a typed BedrockUnavailable after exhausting retries, so
 callers can degrade gracefully instead of crashing or silently hanging.
+
+Task 6 (Finding: fan-out needs a cheap model without touching loop.py):
+reason() gained an optional `model` param, and -- since existing callers
+(src/loop.py, src/run_learns.py) call reason(system, user) with no model
+kwarg and are not to be modified -- also consults the GREENLIGHT_MODEL env
+var as a process-wide override, checked at CALL time (not import time) so
+a caller like src/fanout.py can set it once for its whole process. Neither
+mechanism changes any existing caller's behavior: no model kwarg and no
+env var set (today's default) still resolves to MODEL (sonnet-4-6).
+Precedence: explicit `model` arg > GREENLIGHT_MODEL env var > MODEL.
 """
+import os
 import time
 
 import boto3
@@ -66,13 +77,14 @@ def _is_transient(exc: Exception) -> bool:
     return False
 
 
-def reason(system: str, user: str) -> str:
+def reason(system: str, user: str, model: str | None = None) -> str:
+    effective_model = model or os.environ.get("GREENLIGHT_MODEL") or MODEL
     last_exc: Exception | None = None
     attempts = len(_RETRY_DELAYS_S) + 1  # 1 initial try + 3 retries
     for attempt in range(attempts):
         try:
             r = _rt.converse(
-                modelId=MODEL,
+                modelId=effective_model,
                 system=[{"text": system}],
                 messages=[{"role": "user", "content": [{"text": user}]}],
             )
