@@ -449,7 +449,8 @@ const SRC = params.get("src") === "sample" ? "sample" : null;
 ========================================================================= */
 let events = [];          // parsed, ascending by ts
 let auditRows = [];       // parsed JSON rows from pomerium_access.log
-let preseed = null;       // loaded once
+let preseed = null;       // current preseed data (polled)
+let lastPreseedState = null;  // last state for change detection
 let selectedAgent = null; // user's / auto deep-thread pick
 let seenEventKeys = new Set();
 let firstLoad = true;
@@ -485,15 +486,29 @@ async function fetchAudit() {
   return rows;
 }
 
-async function fetchPreseedOnce() {
-  if (preseed) return preseed;
+async function fetchPreseed() {
   try {
     const res = await fetch("/data/preseed.json", { cache: "no-store" });
-    preseed = await res.json();
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
   } catch (e) {
-    preseed = [];
+    // keep last good data on error
+    return preseed || [];
   }
-  return preseed;
+}
+
+function preseedChanged() {
+  if (!lastPreseedState || !preseed) return true;
+  if (lastPreseedState.length !== preseed.length) return true;
+  // check if any status or live changed
+  for (let i = 0; i < preseed.length; i++) {
+    if (!lastPreseedState[i] ||
+        lastPreseedState[i].status !== preseed[i].status ||
+        lastPreseedState[i].live !== preseed[i].live) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /* =========================================================================
@@ -545,7 +560,7 @@ document.querySelectorAll("nav.tabs button").forEach(btn => {
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById(`view-${btn.dataset.view}`).classList.add("active");
-    if (btn.dataset.view === "swarm") renderSwarm();
+    if (btn.dataset.view === "swarm") renderSwarm(preseed);
   });
 });
 
@@ -821,12 +836,12 @@ document.getElementById("jump-deny-btn").addEventListener("click", () => {
 /* =========================================================================
    Swarm Reveal rendering
 ========================================================================= */
-async function renderSwarm() {
-  const cells = await fetchPreseedOnce();
+function renderSwarm(cells) {
+  if (!cells) cells = preseed || [];
   const grid = document.getElementById("swarm-grid");
   const statsEl = document.getElementById("swarm-stats");
 
-  if (!cells || !cells.length) {
+  if (!cells.length) {
     grid.innerHTML = "";
     statsEl.textContent = "data/preseed.json not found or empty.";
     return;
@@ -835,27 +850,41 @@ async function renderSwarm() {
   const liveCount = cells.filter(c => c.live).length;
   statsEl.innerHTML = `<b>${cells.length}</b> tasks total · <b>${liveCount}</b> live now · <b>${cells.length - liveCount}</b> pre-computed minutes ago`;
 
-  if (grid.childElementCount === cells.length) return; // already rendered, cells are static
-
-  let html = "";
-  cells.forEach((c, i) => {
-    html += `<div class="cell st-${c.status} ${c.live ? "live" : ""}" data-idx="${i}"></div>`;
-  });
-  grid.innerHTML = html;
-
-  const tooltip = document.getElementById("tooltip");
-  grid.querySelectorAll(".cell").forEach(el => {
-    const c = cells[+el.dataset.idx];
-    el.addEventListener("mousemove", (ev) => {
-      tooltip.style.display = "block";
-      tooltip.style.left = (ev.clientX + 14) + "px";
-      tooltip.style.top = (ev.clientY + 14) + "px";
-      tooltip.innerHTML = `<span class="t-agent">${escapeHtml(c.agent_id)}</span> · ${escapeHtml(c.hospital_id)}<br>`
-        + `${escapeHtml(c.doc_type || "")}<br>`
-        + `<span class="t-status">${c.live ? "LIVE NOW" : "pre-computed"} — ${escapeHtml(c.status)}</span>`;
+  // Only re-build grid if count changed or data changed
+  if (grid.childElementCount !== cells.length) {
+    let html = "";
+    cells.forEach((c, i) => {
+      html += `<div class="cell st-${c.status} ${c.live ? "live" : ""}" data-idx="${i}"></div>`;
     });
-    el.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
-  });
+    grid.innerHTML = html;
+
+    const tooltip = document.getElementById("tooltip");
+    grid.querySelectorAll(".cell").forEach(el => {
+      const c = cells[+el.dataset.idx];
+      el.addEventListener("mousemove", (ev) => {
+        tooltip.style.display = "block";
+        tooltip.style.left = (ev.clientX + 14) + "px";
+        tooltip.style.top = (ev.clientY + 14) + "px";
+        tooltip.innerHTML = `<span class="t-agent">${escapeHtml(c.agent_id)}</span> · ${escapeHtml(c.hospital_id)}<br>`
+          + `${escapeHtml(c.doc_type || "")}<br>`
+          + `<span class="t-status">${c.live ? "LIVE NOW" : "pre-computed"} — ${escapeHtml(c.status)}</span>`;
+      });
+      el.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+    });
+  } else {
+    // Update only class changes (status or live changed) without rebuilding DOM
+    // This preserves animations like cellPulse
+    cells.forEach((c, i) => {
+      const el = grid.children[i];
+      if (el) {
+        const oldClass = el.className;
+        const newClass = `cell st-${c.status} ${c.live ? "live" : ""}`;
+        if (oldClass !== newClass) {
+          el.className = newClass;
+        }
+      }
+    });
+  }
 }
 
 /* =========================================================================
@@ -880,16 +909,26 @@ function updateSourcePill() {
 
 async function tick() {
   try {
-    const [newEvents, newAudit] = await Promise.all([fetchEvents(), fetchAudit()]);
+    const [newEvents, newAudit, newPreseed] = await Promise.all([fetchEvents(), fetchAudit(), fetchPreseed()]);
     const sawNewDeny = detectNewDenies(newEvents);
     events = newEvents;
     auditRows = newAudit;
+    preseed = newPreseed;
     firstLoad = false;
 
     updateSourcePill();
     renderThread();
     renderAudit();
-    if (document.getElementById("view-swarm").classList.contains("active")) renderSwarm();
+
+    // Re-render swarm only if preseed changed AND view is active (to preserve animations)
+    if (preseedChanged() && document.getElementById("view-swarm").classList.contains("active")) {
+      lastPreseedState = preseed ? JSON.parse(JSON.stringify(preseed)) : null;
+      renderSwarm(preseed);
+    } else if (preseedChanged()) {
+      // Still track the change even if view not active, so next render will be fresh
+      lastPreseedState = preseed ? JSON.parse(JSON.stringify(preseed)) : null;
+    }
+
     if (sawNewDeny) triggerDenyFlash();
     beatHeartbeat();
   } catch (err) {
