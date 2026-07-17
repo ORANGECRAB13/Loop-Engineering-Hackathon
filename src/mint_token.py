@@ -14,6 +14,7 @@ import sys
 import time
 import json
 import os
+from datetime import datetime, timezone
 
 import jwt
 
@@ -38,7 +39,8 @@ def mint(claims_override: dict | None = None) -> str:
     claims = dict(DEFAULT_CLAIMS)
     if claims_override:
         claims.update(claims_override)
-    claims.update({"iat": now, "exp": now + 3600, "nbf": now - 5})
+    # 12h TTL for demo-day convenience -- re-mint immediately before the live demo
+    claims.update({"iat": now, "exp": now + 12 * 3600, "nbf": now - 5})
     token = jwt.encode(claims, key, algorithm="RS256", headers={"kid": KID})
     return token
 
@@ -52,3 +54,5 @@ if __name__ == "__main__":
         f.write(token)
     print("Minted token written to data/agent_token.txt")
     print(token)
+    exp = datetime.fromtimestamp(int(time.time()) + 12 * 3600, tz=timezone.utc)
+    print(f"Expires: {exp.isoformat()} (12h TTL -- re-mint immediately before the live demo)")
