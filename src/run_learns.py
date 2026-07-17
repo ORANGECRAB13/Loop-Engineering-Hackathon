@@ -45,8 +45,11 @@ agents contacting this SAME coordinator should prefer, based only on this \
 evidence.
 
 Respond with ONLY a JSON object, no prose, no markdown fences:
-{"channel": "slack", "summary": "one short clause naming both channels' \
-reply times, e.g. 'slack: median reply 4h; email: median reply 9d'"}
+{"channel": "name of the faster channel from the evidence", "summary": \
+"one short clause naming both channels' reply times, e.g. 'channel-x: \
+median reply Nh; channel-y: median reply Mh' -- substitute the ACTUAL \
+channel names and reply-time figures found in the evidence, never these \
+placeholders"}
 """
 
 DRAFT_SYSTEM = """You are a credentialing-operations agent about to reach a \
@@ -64,9 +67,12 @@ false, "reason": "one short sentence citing the shared-memory evidence"}
 """
 
 
-async def h07_learns() -> str:
+async def h07_learns() -> str | None:
     """H07 fetches its own contact log through Pomerium, reasons over it,
-    and writes the conclusion to shared memory. Returns the written value."""
+    and writes the conclusion to shared memory. Returns the written value,
+    or None if the fetch failed (non-200 or a raised exception) or the
+    memory write degraded -- either way the learn phase is skipped
+    cleanly rather than raising."""
     agent_id, hospital_id = "A-H07-coord", "H07"
     path = "/coordinator-contact-log/H07"
 
@@ -75,14 +81,23 @@ async def h07_learns() -> str:
                 "which channel future agents should prefer",
     })
     emit(agent_id, hospital_id, "act", {"action": f"GET {path}", "via": "pomerium"})
-    resp = await act_through_pomerium(agent_id, {"path": path})
-    resp.raise_for_status()
-    contact_log = resp.json()
+    try:
+        resp = await act_through_pomerium(agent_id, {"path": path})
+        resp.raise_for_status()
+        contact_log = resp.json()
+    except Exception as exc:  # noqa: BLE001 -- any fetch failure degrades, never crashes
+        emit(agent_id, hospital_id, "escalate", {
+            "question": "Shared memory unavailable -- proceeding without cross-hospital "
+                         f"knowledge (coordinator-contact-log fetch failed: {exc!r})",
+            "degraded": True,
+        })
+        return None
     emit(agent_id, hospital_id, "allow", {"status": resp.status_code, "contact_log": contact_log})
 
     decision = _parse_json_object(reason(LEARN_SYSTEM, json.dumps(contact_log)))
     summary = decision["summary"]
-    write_memory(MEMORY_KEY, summary, agent_id, hospital_id)
+    if not write_memory(MEMORY_KEY, summary, agent_id, hospital_id):
+        return None
     return summary
 
 
@@ -115,7 +130,11 @@ async def h23_replans() -> None:
 
 async def main() -> None:
     summary = await h07_learns()
-    print("H07 learned and wrote to shared memory:", summary)
+    if summary is None:
+        print("H07 learn phase degraded (contact-log fetch or memory write failed) -- "
+              "continuing to H23 against whatever shared memory already holds, if anything.")
+    else:
+        print("H07 learned and wrote to shared memory:", summary)
 
     # events.py timestamps are second-resolution (out of this task's file
     # mandate to change). H23 already only starts after H07's write
@@ -130,4 +149,13 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Last-resort guard (Finding 2): whatever goes wrong upstream -- Bedrock,
+    # Pomerium, DynamoDB -- must never surface as a raw traceback on a demo
+    # screen. Everything with a specific recovery path already degrades
+    # cleanly above (see h07_learns, memory.py); this is the backstop for
+    # anything unanticipated.
+    try:
+        asyncio.run(main())
+    except Exception as exc:  # noqa: BLE001 -- deliberately broad, see comment above
+        print(f"run_learns degraded and stopped early: {exc!r}")
+        sys.exit(0)
