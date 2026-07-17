@@ -242,6 +242,10 @@ prints `"ACTIVE"`.
 The AI will ask you to run things locally (it can propose the commands; you press
 enter and watch). Typical ones:
 ```powershell
+# start the mock IdP (JWKS endpoint Pomerium validates every agent JWT against --
+# without it every call fails)
+uvicorn mocks.mock_idp:app --port 9100
+
 # start the mock hospital API
 uvicorn mocks.hospital_api:app --port 9000
 
@@ -249,7 +253,7 @@ uvicorn mocks.hospital_api:app --port 9000
 docker compose -f pomerium/docker-compose.yaml up -d
 
 # start the dashboard server
-python -m src.serve
+uvicorn src.serve:app --port 8000
 ```
 **Your job:** run them, and **report back what you actually see** — real output,
 real errors. Never say "it worked" if you didn't see it work. If an error appears,
