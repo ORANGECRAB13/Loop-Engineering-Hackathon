@@ -118,19 +118,42 @@ STATUS_MAP = {
 def _atomic_write_json(path: str, data) -> None:
     """Write `data` as JSON to `path` atomically (temp file + os.replace),
     so a concurrent reader (the dashboard polling this file) never sees a
-    partially-written / torn file."""
+    partially-written / torn file.
+
+    os.replace can hit a transient Windows sharing violation (PermissionError
+    / WinError 32) if something else -- e.g. the dashboard's static-file
+    handler -- briefly has the target open for read while this fires. Retry
+    a few times before giving up: a missed stats write must never abort the
+    whole fan-out gather over a real Bedrock/Pomerium batch."""
     d = os.path.dirname(path)
     fd, tmp_path = tempfile.mkstemp(dir=d, prefix=".preseed-", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
-        os.replace(tmp_path, path)
     except BaseException:
         try:
             os.remove(tmp_path)
         except OSError:
             pass
         raise
+
+    last_exc = None
+    for attempt in range(3):
+        try:
+            os.replace(tmp_path, path)
+            return
+        except (PermissionError, OSError) as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(0.2)
+    print(f"[fanout] WARNING: could not write {path} after 3 attempts "
+          f"({last_exc!r}) -- continuing the run without this preseed "
+          "update (close the dashboard tab if this keeps happening).",
+          file=sys.stderr, flush=True)
+    try:
+        os.remove(tmp_path)
+    except OSError:
+        pass
 
 
 def load_existing_results() -> dict[str, dict]:
