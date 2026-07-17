@@ -17,7 +17,6 @@ real 403).
 import json
 import os
 import re
-import socket
 import sys
 
 import httpx
@@ -30,30 +29,13 @@ _SRC_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
-import localhost_resolve  # noqa: F401  DNS shim for *.localhost (str hosts)
+# DNS shim for *.localhost -- now handles both str (sync httpx) and bytes
+# (async httpx/anyio) hosts internally, see localhost_resolve.py's
+# docstring. Task 3's per-caller str+bytes workaround used to live here;
+# it has been folded into the shared shim itself (Task 4) since every
+# async caller needs it, not just this one.
+import localhost_resolve  # noqa: F401
 import mint_token
-
-# DEVIATION (found, not in the brief): localhost_resolve's shim compares
-# `host` against a str set, which only matches sync httpx/httpcore's
-# resolver. httpx.AsyncClient resolves via anyio -> asyncio
-# loop.getaddrinfo, which calls socket.getaddrinfo with `host` already
-# encoded to *bytes* -- so the sync-only shim silently never pins
-# api.localhost for async calls (getaddrinfo failure). Since run_loop is
-# required to be async, we extend the same shim here (without touching
-# src/localhost_resolve.py, which belongs to another workstream) to also
-# match bytes-encoded pinned hosts.
-_PINNED_HOSTS = {"api.localhost", "authenticate.localhost"}
-_prev_getaddrinfo = socket.getaddrinfo
-
-
-def _dual_patched_getaddrinfo(host, *args, **kwargs):
-    hostname = host.decode() if isinstance(host, bytes) else host
-    if hostname in _PINNED_HOSTS:
-        host = "127.0.0.1"
-    return _prev_getaddrinfo(host, *args, **kwargs)
-
-
-socket.getaddrinfo = _dual_patched_getaddrinfo
 
 from bedrock_client import reason
 from events import emit

@@ -80,23 +80,43 @@ aws sts get-caller-identity
 ```
 
 ### 0.6 — Turn on Bedrock model access ⏱🚨 (Person A)
-This is the single most-missed step. New AWS accounts have Claude models
-**switched off** by default, and approval can take minutes to hours. Do it now.
+AWS **retired** the old "Model access → Modify → tick Claude" page (mid-2025).
+Serverless models now auto-enable on first invocation. The one gate that remains
+for Anthropic: **first-time accounts must submit a one-time "use case" form**
+before any Claude call works. Do it now — it's the single most-missed step.
 
 **DO THIS**
-1. Open the AWS Console and switch the region (top-right) to **US West (Oregon)
-   / us-west-2**.
-2. Search for and open the **Bedrock** service.
-3. In the left menu click **Model access**.
-4. Click **Modify model access** (or *Manage model access*).
-5. Tick the **Anthropic → Claude** models (enable all Claude models offered).
-6. Submit the request and wait until each shows **Access granted**.
+1. Switch the console region (top-right selector) to **US West (Oregon) /
+   us-west-2**. Gotcha: on a **Billing** page the region selector is *locked*
+   (every region shows a 🔒) because Billing is global. Open a **regional**
+   service first — easiest is to paste this straight into the browser:
+   `https://us-west-2.console.aws.amazon.com/bedrock/home?region=us-west-2#/modelaccess`
+   Confirm the top-right selector now reads **Oregon**.
+2. Left menu → **Model catalog** → open any **Anthropic → Claude** model.
+3. If a **"Submit use case details for Anthropic"** dialog appears, fill it and
+   submit (company/URL can be `N/A - AWS hackathon`, industry Healthcare,
+   internal users, one line describing the project). It's **once per account**
+   and unlocks the **whole Claude family** — you don't repeat it per model.
+   If no dialog appears, access is already on.
 
-**DONE WHEN** this command lists Claude model IDs (not an empty result / error):
+**DONE WHEN** this **actually invokes** a model and prints `GREENLIGHT OK`
+(listing model IDs is NOT proof of access — invocation is):
 ```powershell
-aws bedrock list-foundation-models --region us-west-2 --query "modelSummaries[?contains(modelId,'claude')].modelId" --output text
+aws bedrock converse --region us-west-2 --model-id us.anthropic.claude-sonnet-4-6 --messages "[{\"role\":\"user\",\"content\":[{\"text\":\"Reply with exactly: GREENLIGHT OK\"}]}]" --query "output.message.content[0].text" --output text
 ```
-Write down one Claude model ID from that output — the AI will need the exact ID.
+
+**Verified-working model IDs for this account/region** (already pinned in
+`src/bedrock_client.py`):
+| Role | Model ID — use exactly, incl. the `us.` prefix |
+|------|-----------------------------------------------|
+| Reasoning (main) | `us.anthropic.claude-sonnet-4-6` |
+| Fast/cheap fallback | `us.anthropic.claude-haiku-4-5-20251001-v1:0` |
+
+Two traps that cost us time: (1) `aws bedrock list-foundation-models` shows short
+aliases like `anthropic.claude-sonnet-5` that are **not invocable** on this account
+(sonnet-5 needs an AWS Sales contact) — ignore them. (2) You **must** use the
+`us.` cross-region **inference-profile** prefix + a **versioned** ID; the bare
+`anthropic.claude-...` form throws `ValidationException`.
 
 ### 0.7 — Confirm your Nexla account 🚨 (Person B)
 Nexla is a sponsor tool with a steep learning curve, and its CTO is a judge.
@@ -315,7 +335,7 @@ Night before:
 - [ ] Git (0.3)
 - [ ] AWS CLI installed (0.4)
 - [ ] AWS credentials configured, `aws sts get-caller-identity` works (0.5) 🚨
-- [ ] Bedrock Claude model access = "Access granted" (0.6) ⏱🚨
+- [ ] Bedrock Claude invokes — `converse` prints `GREENLIGHT OK` (0.6) ⏱🚨
 - [ ] Nexla login confirmed (0.7) 🚨
 - [ ] (Optional) mkcert certs generated (0.8)
 

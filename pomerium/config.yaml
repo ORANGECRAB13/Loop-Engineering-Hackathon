@@ -51,3 +51,11 @@ routes:
       - deny:
           or:
             - claim/role: "agent"                  # agents structurally denied
+  - from: https://api.localhost:8443
+    to: http://host.docker.internal:9000
+    prefix: /coordinator-contact-log
+    allow_public_unauthenticated_access: false
+    policy:
+      - allow:
+          or:
+            - claim/scope: "docs:read"             # agent JWTs carry scope claims
