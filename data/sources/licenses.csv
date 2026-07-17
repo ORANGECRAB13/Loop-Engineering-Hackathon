@@ -1,0 +1,13 @@
+physician_id,full_name,hospital,dea_number,license_state,expiry_date,portal_verification_status
+dr-chen,Dr. Emily Chen,H07,BC1234563,CA,2027-11-01,EXPIRED
+dr-patel,Dr. Raj Patel,H01,BC2234564,NY,2028-03-15,ACTIVE
+dr-smith,Dr. Sarah Smith,H12,BC3234565,TX,2026-12-20,ACTIVE
+dr-johnson,Dr. Mark Johnson,H23,BC4234566,FL,2027-06-10,ACTIVE
+dr-williams,Dr. Laura Williams,H31,BC5234567,CA,2028-01-05,ACTIVE
+dr-brown,Dr. James Brown,H40,BC6234568,NY,2027-04-30,PENDING
+dr-davis,Dr. Jennifer Davis,H15,BC7234569,TX,2028-08-12,ACTIVE
+dr-miller,Dr. Robert Miller,H28,BC8234570,PA,2027-09-22,ACTIVE
+dr-wilson,Dr. Patricia Wilson,H07,BC9234571,CA,2026-11-15,EXPIRED
+dr-moore,Dr. David Moore,H01,BC0234572,NY,2028-05-08,ACTIVE
+dr-taylor,Dr. Margaret Taylor,H12,BC1334573,TX,2027-02-28,ACTIVE
+dr-anderson,Dr. Charles Anderson,H23,BC2334574,FL,2028-07-14,ACTIVE

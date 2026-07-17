@@ -1,0 +1,127 @@
+{
+  "resourceType": "Bundle",
+  "id": "greenlight-site-agreements-2026",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-001",
+        "site": {
+          "reference": "Organization/H01"
+        },
+        "status": "executed",
+        "signed_on": "2026-03-15T09:00:00Z",
+        "signer": "Dr. Raj Patel, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-002",
+        "site": {
+          "reference": "Organization/H07"
+        },
+        "status": "executed",
+        "signed_on": "2026-02-10T14:30:00Z",
+        "signer": "Dr. Emily Chen, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-003",
+        "site": {
+          "reference": "Organization/H12"
+        },
+        "status": "executed",
+        "signed_on": "2026-01-20T10:15:00Z",
+        "signer": "Dr. Sarah Smith, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-004",
+        "site": {
+          "reference": "Organization/H23"
+        },
+        "status": "draft",
+        "signed_on": "2026-07-25T11:45:00Z",
+        "signer": "Dr. Mark Johnson, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-005",
+        "site": {
+          "reference": "Organization/H31"
+        },
+        "status": "executed",
+        "signed_on": "2026-04-05T16:20:00Z",
+        "signer": "Dr. Laura Williams, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-006",
+        "site": {
+          "reference": "Organization/H40"
+        },
+        "status": "executed",
+        "signed_on": "2026-01-30T08:30:00Z",
+        "signer": "Dr. James Brown, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-007",
+        "site": {
+          "reference": "Organization/H15"
+        },
+        "status": "executed",
+        "signed_on": "2026-02-12T13:00:00Z",
+        "signer": "Dr. Jennifer Davis, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-008",
+        "site": {
+          "reference": "Organization/H28"
+        },
+        "status": "draft",
+        "signed_on": "2026-06-22T09:45:00Z",
+        "signer": "Dr. Robert Miller, Site Principal Investigator"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-009",
+        "site": {
+          "reference": "Organization/H02"
+        },
+        "status": "executed",
+        "signed_on": "2026-03-08T15:10:00Z",
+        "signer": "Site Administrator (H02)"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Contract",
+        "id": "contract-010",
+        "site": {
+          "reference": "Organization/H45"
+        },
+        "status": "draft",
+        "signed_on": "2026-05-19T12:30:00Z",
+        "signer": "Site Administrator (H45)"
+      }
+    }
+  ]
+}

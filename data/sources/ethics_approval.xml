@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<irb_approvals>
+  <approval>
+    <site_code>site-H01</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>APPROVED</status>
+    <approval_dt>15/03/2026</approval_dt>
+    <board_name>Northeast IRB Board</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H07</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>APPROVED</status>
+    <approval_dt>10/02/2026</approval_dt>
+    <board_name>West Coast IRB Board</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H12</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>APPROVED</status>
+    <approval_dt>20/01/2026</approval_dt>
+    <board_name>Texas IRB Board</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H23</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>PENDING</status>
+    <approval_dt>25/07/2026</approval_dt>
+    <board_name>Florida Regional IRB</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H31</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>CONDITIONAL</status>
+    <approval_dt>05/04/2026</approval_dt>
+    <board_name>California Central IRB</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H40</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>APPROVED</status>
+    <approval_dt>30/01/2026</approval_dt>
+    <board_name>New York IRB Board</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H15</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>APPROVED</status>
+    <approval_dt>12/02/2026</approval_dt>
+    <board_name>Texas Mid-State IRB</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H28</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>PENDING</status>
+    <approval_dt>22/06/2026</approval_dt>
+    <board_name>Pennsylvania IRB Board</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H02</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>APPROVED</status>
+    <approval_dt>08/03/2026</approval_dt>
+    <board_name>Mid-Atlantic IRB Board</board_name>
+  </approval>
+  <approval>
+    <site_code>site-H35</site_code>
+    <protocol>GL-2026-001</protocol>
+    <status>CONDITIONAL</status>
+    <approval_dt>14/05/2026</approval_dt>
+    <board_name>Central Plains IRB</board_name>
+  </approval>
+</irb_approvals>
