@@ -4,6 +4,8 @@ services:
     ports: ["8443:8443"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
+      - "authenticate.localhost:127.0.0.1"   # Pomerium calls its own authenticate_service_url
+      - "api.localhost:127.0.0.1"            # internally to verify bearer identity tokens
     volumes:
       - ./config.yaml:/pomerium/config.yaml
       - ./certs/wildcard.pem:/pomerium/wildcard.pem

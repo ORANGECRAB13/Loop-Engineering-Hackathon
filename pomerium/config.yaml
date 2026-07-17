@@ -12,6 +12,8 @@ autocert: false
 insecure_server: false
 certificate_file: /pomerium/wildcard.pem
 certificate_key_file: /pomerium/wildcard-key.pem
+certificate_authority_file: /pomerium/wildcard.pem  # self-signed cert trusts itself for Pomerium's internal
+                                                     # authenticate-service calls (identity token verification)
 
 authenticate_service_url: https://authenticate.localhost:8443
 
@@ -24,7 +26,13 @@ bearer_token_format: idp_identity_token
 shared_secret: NEfyuXx5xlWkmDq111FFdmKsctKzns1Iv4W/RDo/3QQ=
 cookie_secret: 6fj39hSfHoflQHUQ0tidD+zACDFEVct+yeg4z+UZEeo=
 
-access_log_file: /pomerium/log/access.log          # the audit tab reads THIS
+# NOTE (deviation from brief): `access_log_file` is not a valid config key
+# in current Pomerium (verified via startup error: "unknown config option").
+# Current Pomerium streams structured JSON access-log AND authorize-log
+# (policy decision + identity: email/user/id-token-claims) lines to
+# stdout/stderr, captured via `docker logs`. We export those into
+# data/pomerium_access.log after each run (see src/spike_a.py runbook).
+log_level: info
 
 routes:
   - from: https://api.localhost:8443
