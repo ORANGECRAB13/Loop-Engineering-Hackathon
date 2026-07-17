@@ -1,0 +1,11 @@
+services:
+  pomerium:
+    image: pomerium/pomerium:latest
+    ports: ["8443:8443"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./config.yaml:/pomerium/config.yaml
+      - ./certs/wildcard.pem:/pomerium/wildcard.pem
+      - ./certs/wildcard-key.pem:/pomerium/wildcard-key.pem
+      - ../data:/pomerium/log

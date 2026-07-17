@@ -1,0 +1,45 @@
+# pomerium/config.yaml
+# Auth mechanism (pinned in Step 1): Pomerium Service Accounts are
+# Enterprise/Zero-only, so we use the OSS-available headless path instead:
+# a generic OIDC identity_provider + bearer_token_format: idp_identity_token.
+# Agents mint their own RS256 JWT (src/mint_token.py) and present it as
+# `Authorization: Bearer <token>`. Pomerium verifies the signature against
+# the mock IdP's JWKS (mocks/mock_idp.py) and evaluates PPL claim/*
+# criteria against the token's claims -- no interactive browser login,
+# no app-code involved in the allow/deny decision.
+address: :8443
+autocert: false
+insecure_server: false
+certificate_file: /pomerium/wildcard.pem
+certificate_key_file: /pomerium/wildcard-key.pem
+
+authenticate_service_url: https://authenticate.localhost:8443
+
+idp_provider: oidc
+idp_provider_url: http://host.docker.internal:9100
+idp_client_id: greenlight-agents
+idp_client_secret: unused-placeholder-not-exercised-by-bearer-flow
+bearer_token_format: idp_identity_token
+
+shared_secret: NEfyuXx5xlWkmDq111FFdmKsctKzns1Iv4W/RDo/3QQ=
+cookie_secret: 6fj39hSfHoflQHUQ0tidD+zACDFEVct+yeg4z+UZEeo=
+
+access_log_file: /pomerium/log/access.log          # the audit tab reads THIS
+
+routes:
+  - from: https://api.localhost:8443
+    to: http://host.docker.internal:9000
+    prefix: /licenses
+    allow_public_unauthenticated_access: false
+    policy:
+      - allow:
+          or:
+            - claim/scope: "docs:read"             # agent JWTs carry scope claims
+  - from: https://api.localhost:8443
+    to: http://host.docker.internal:9000
+    prefix: /patient-records
+    allow_public_unauthenticated_access: false
+    policy:
+      - deny:
+          or:
+            - claim/role: "agent"                  # agents structurally denied

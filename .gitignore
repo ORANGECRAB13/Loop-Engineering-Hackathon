@@ -1,0 +1,9 @@
+.venv/
+data/*.log
+__pycache__/
+*.pyc
+.superpowers/
+pomerium/certs/*.pem
+# Generated auth secrets from the JWT/Pomerium spike — never publish
+data/*.pem
+data/agent_token.txt
