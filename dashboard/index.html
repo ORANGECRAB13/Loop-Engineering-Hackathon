@@ -223,6 +223,7 @@ table.audit tr.flash-row td{ animation:rowFlash 1.1s ease-out 2; }
 .verdict.allow{ color:#0a0d10; background:var(--c-allow); }
 .verdict.deny{ color:#0a0d10; background:var(--c-deny); }
 .verdict.na{ color:var(--text-dim); background:#222b32; }
+.verdict.system{ color:var(--text-dim); background:#1a3845; }
 .path-cell{ color:var(--text); }
 .why-cell{ color:var(--text-faint); font-size:11px; }
 
@@ -779,15 +780,20 @@ function renderAudit() {
 
   let html = "";
   auditRows.forEach((r, i) => {
-    // Render exactly the three states Pomerium's own row expresses — don't
-    // collapse "neither allow nor deny fired" (e.g. an unauthenticated
-    // pre-flight check, or Pomerium's own internal verify-identity-token
-    // call) into a false ALLOW. Only allow===true is ever labeled ALLOW.
-    const isDeny = r.deny === true;
-    const isAllow = !isDeny && r.allow === true;
-    const verdictLabel = isDeny ? "DENY" : isAllow ? "ALLOW" : "N/A";
-    const verdictClass = isDeny ? "deny" : isAllow ? "allow" : "na";
-    const why = isDeny ? (r["deny-why-true"] || [])
+    // Render four states: ALLOW (green), DENY (red), SYSTEM (dim blue-gray),
+    // and N/A (gray). SYSTEM marks Pomerium internal machinery rows — rows with
+    // allow-why-true containing "pomerium-route", or authorize-check rows with
+    // empty user+email AND allow===true. This prevents blank-principal ALLOW
+    // badges that confuse auditors.
+    const hasPomeriumRoute = r["allow-why-true"] && r["allow-why-true"].includes("pomerium-route");
+    const noUserOrEmail = !r.user && !r.email;
+    const isSystem = hasPomeriumRoute || (noUserOrEmail && r.allow === true);
+    const isDeny = !isSystem && r.deny === true;
+    const isAllow = !isSystem && !isDeny && r.allow === true;
+    const verdictLabel = isSystem ? "SYSTEM" : isDeny ? "DENY" : isAllow ? "ALLOW" : "N/A";
+    const verdictClass = isSystem ? "system" : isDeny ? "deny" : isAllow ? "allow" : "na";
+    const why = isSystem ? (r["allow-why-true"] || [])
+      : isDeny ? (r["deny-why-true"] || [])
       : isAllow ? (r["allow-why-true"] || [])
       : [...(r["allow-why-false"] || []), ...(r["deny-why-false"] || [])];
     html += `
