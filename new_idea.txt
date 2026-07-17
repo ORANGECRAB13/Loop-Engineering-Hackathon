@@ -1,0 +1,45 @@
+The Idea
+A drug works. 40 hospitals want to run the trial. Patients are waiting. It takes seven months to start — because of paperwork.
+Before a single patient enrolls, each hospital has to hand over ~30 documents: doctor licenses, ethics board approvals, signed agreements. Every hospital keeps them in different software. One coordinator emails all 40, waits nine days, gets the wrong file, emails again. Multiply by 40. That's the seven months.
+The science is done. The holdup is PDFs.
+
+Why nobody has fixed this
+Three walls, and you need to knock down all three or you have nothing:
+
+The data doesn't speak. 40 hospitals, 40 systems, none compatible. Building 40 integrations costs more than the coordinator.
+No hospital will let an AI in. That's patient data. You cannot hand a model a login and hope.
+The regulator demands a name on every action. An AI that "just did stuff" is legally radioactive — even when it's right.
+
+Old automation moves files but can't reason. AI reasons but can't be trusted with the keys. Neither one alone gets past wall two.
+
+What orchestration unlocks
+Each tool kills exactly one wall. That's the whole pitch:
+
+Nexla turns 40 incompatible systems into one clean feed. Wall 1 gone — and we didn't build a single integration.
+Pomerium gives the AI a leash and a logbook. It can read this doctor's license, never a patient record — enforced outside our code, checked on every single action. Wall 2 gone.
+AWS runs the reasoning that chases 40 hospitals for seven months without getting bored.
+
+And here's the part that's actually surprising: Pomerium's access log — every action, allowed or denied, with an identity attached — is the regulatory audit trail. We didn't build compliance. It fell out of the architecture.
+That's what orchestration means. Not three logos on a slide. Three walls, three tools, and a fourth thing nobody built.
+
+The swarm, and why it doesn't collapse
+One agent can't do this. So it spawns: one loop per hospital, which spawns one per missing document, which spawns more when it finds the real problem is deeper than it thought. Hundreds of loops, mirroring the org chart that already exists.
+Two things keep that from becoming chaos:
+Shared memory. Our context engine is what the swarm reads from and writes to. When a loop learns "this hospital's coordinator answers Slack in four hours and email in nine days," every future loop knows. The swarm gets faster the longer it runs. By hospital 30 it's better than it was at hospital 3.
+Shrinking authority. A child agent can never have more access than its parent — enforced by Pomerium, not by our good intentions. So a swarm of 600 agents has a mathematically bounded blast radius. That's the answer to the only question an enterprise ever asks about swarms: what if one goes rogue? Nothing. Structurally.
+
+The demo
+Watch it breathe. One trial fans out into hundreds of loops. Three beats:
+
+It goes deeper than the plan. A loop chasing an expired license discovers the license is fine — the verification portal is stale. It spawns a child to chase the real problem.
+It gets told no. A loop reaches for a patient record. Pomerium blocks it. It doesn't crash, doesn't hallucinate around it — it notices the denial, re-plans, and hands a human a specific drafted question.
+It learns. One loop writes "Slack, not email." Thirty seconds later a loop at a different hospital reads it and skips the nine-day wait.
+
+Then the audit tab. Hundreds of agents. Every action. Every denial. Every spawn. A name on each one.
+
+The value proposition
+Seven months of paperwork becomes weeks — and a hospital's compliance officer would sign off on it.
+Every day cut is up to $8M back to the sponsor and a day earlier for someone who doesn't have many.
+Everyone else is building an agent that does something cool. We built one that a lawyer would approve — and the most impressive thing it does is get told no and handle it gracefully.
+
+A swarm that gets smarter as it grows and less powerful as it spreads.
