@@ -8,7 +8,7 @@
 /* ---------------------------------------------------------------------
    GreenLight dashboard — dark, dense, monospace. Vanilla JS, no build
    step, no CDN. Every number on this page is computed from real rows
-   fetched from /api/events, /api/audit or /data/preseed.json — nothing
+   fetched from /api/events, /api/audit or /api/preseed — nothing
    here is invented client-side.
 --------------------------------------------------------------------- */
 :root{
@@ -368,7 +368,7 @@ footer.foot{ text-align:center; color:var(--text-faint); font-size:10.5px; paddi
   <!-- ============================= AUDIT LOG ============================= -->
   <section class="view" id="view-audit">
     <div class="audit-toolbar">
-      <button id="jump-deny-btn" disabled>⛔ Jump to first denial</button>
+      <button id="jump-deny-btn" disabled>⛔ Jump to latest denial</button>
       <span class="audit-meta" id="audit-meta">loading…</span>
     </div>
     <div id="audit-empty" class="hint" style="display:none;">
@@ -394,8 +394,8 @@ footer.foot{ text-align:center; color:var(--text-faint); font-size:10.5px; paddi
 
   <!-- ============================= SWARM REVEAL ============================= -->
   <section class="view" id="view-swarm">
-    <div class="honesty-strip">
-      Most of this grid ran headless minutes before this demo. The ~10 pulsing cells are running right now.
+    <div class="honesty-strip" id="honesty-strip">
+      Loading swarm data…
     </div>
     <div class="swarm-head">
       <div class="legend">
@@ -423,7 +423,7 @@ footer.foot{ text-align:center; color:var(--text-faint); font-size:10.5px; paddi
    Config
 ========================================================================= */
 const POLL_MS = 1000;
-const LLM_CALL_TYPES = new Set(["plan", "replan", "escalate"]);
+const LLM_CALL_TYPES = new Set(["plan", "escalate"]);
 // Cost-per-call is a declared estimate (avg Bedrock Claude call), applied to a
 // REAL count of plan/replan/escalate events. The count is real; the $ figure
 // is explicitly labeled "est." — never presented as metered billing data.
@@ -488,7 +488,7 @@ async function fetchAudit() {
 
 async function fetchPreseed() {
   try {
-    const res = await fetch("/data/preseed.json", { cache: "no-store" });
+    const res = await fetch("/api/preseed", { cache: "no-store" });
     const data = await res.json();
     return Array.isArray(data) ? data : [];
   } catch (e) {
@@ -825,7 +825,10 @@ function renderAudit() {
 }
 
 document.getElementById("jump-deny-btn").addEventListener("click", () => {
-  const row = document.querySelector('#audit-tbody tr[data-deny="true"]');
+  // Last matching row, not first: on stage this must be the fresh on-stage
+  // denial, not a stale row from an earlier rehearsal run.
+  const rows = document.querySelectorAll('#audit-tbody tr[data-deny="true"]');
+  const row = rows.length ? rows[rows.length - 1] : null;
   if (!row) return;
   row.scrollIntoView({ behavior: "smooth", block: "center" });
   row.classList.remove("flash-row");
@@ -840,15 +843,26 @@ function renderSwarm(cells) {
   if (!cells) cells = preseed || [];
   const grid = document.getElementById("swarm-grid");
   const statsEl = document.getElementById("swarm-stats");
+  const honestyEl = document.getElementById("honesty-strip");
 
   if (!cells.length) {
     grid.innerHTML = "";
     statsEl.textContent = "data/preseed.json not found or empty.";
+    if (honestyEl) honestyEl.textContent = "No swarm data yet.";
     return;
   }
 
   const liveCount = cells.filter(c => c.live).length;
-  statsEl.innerHTML = `<b>${cells.length}</b> tasks total · <b>${liveCount}</b> live now · <b>${cells.length - liveCount}</b> pre-computed minutes ago`;
+  const precomputedCount = cells.length - liveCount;
+  statsEl.innerHTML = `<b>${cells.length}</b> tasks total · <b>${liveCount}</b> live now · <b>${precomputedCount}</b> pre-computed minutes ago`;
+
+  // Data-driven, honest strip text: never claim pulsing/live cells when
+  // there aren't any (e.g. right after a headless-only pre-seed pass).
+  if (honestyEl) {
+    honestyEl.textContent = liveCount > 0
+      ? `Most of this grid ran headless minutes before this demo. The ~${liveCount} pulsing cell${liveCount === 1 ? "" : "s"} ${liveCount === 1 ? "is" : "are"} running right now.`
+      : `${cells.length} runs, pre-computed headless before this demo.`;
+  }
 
   // Only re-build grid if count changed or data changed
   if (grid.childElementCount !== cells.length) {

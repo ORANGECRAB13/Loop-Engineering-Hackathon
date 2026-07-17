@@ -1,28 +1,33 @@
 """GreenLight dashboard server.
 
-Serves dashboard/ as a static site plus two read-only endpoints that hand
-the frontend the real logs verbatim:
+Serves dashboard/ as a static site plus read-only endpoints that hand the
+frontend the real logs verbatim:
 
 - GET /api/events            -> data/events.jsonl (the real Task-3 stream)
 - GET /api/events?src=sample -> data/events.sample.jsonl (dev fixture, see brief)
 - GET /api/audit             -> data/pomerium_access.log, filtered to the
                                  "authorize check" rows the audit tab renders
+- GET /api/preseed           -> data/preseed.json (the swarm-reveal stub),
+                                 parsed and re-served as JSON
 
-/data/* is mounted as static files too, so the dashboard can fetch
-/data/preseed.json (the swarm-reveal stub) directly with no extra endpoint.
+data/ is deliberately NOT mounted as static files: that directory also
+holds jwt_private_key.pem and other files that must never be reachable
+over HTTP. Every file the dashboard needs is served through a named,
+read-only endpoint above instead of a blanket directory mount.
 
-Nothing here invents or reshapes a row: both endpoints return the matching
-file's bytes back out, so what's on screen is provably what's on disk.
+Nothing here invents or reshapes a row: every endpoint returns the matching
+file's contents back out, so what's on screen is provably what's on disk.
 
 Run:
     .venv/Scripts/python.exe -m uvicorn src.serve:app --port 8000
 Then open http://localhost:8000/ (add ?src=sample while data/events.jsonl
 doesn't exist yet).
 """
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -57,7 +62,23 @@ def get_audit():
     return "\n".join(lines)
 
 
-# Static mounts last: /data for fixtures (preseed.json, sample files via direct
-# fetch if ever needed), then / for the dashboard itself (index.html at root).
-app.mount("/data", StaticFiles(directory=DATA_DIR), name="data")
+@app.get("/api/preseed")
+def get_preseed():
+    """Return the swarm-reveal pre-seed data, parsed straight off disk.
+
+    No blanket static mount of data/ backs this (see module docstring) --
+    this is the only way the frontend can reach preseed.json now.
+    """
+    path = DATA_DIR / "preseed.json"
+    if not path.exists():
+        return JSONResponse([])
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return JSONResponse([])
+    return JSONResponse(data)
+
+
+# Static mount last: the dashboard itself (index.html at root). data/ is
+# intentionally not mounted -- see module docstring.
 app.mount("/", StaticFiles(directory=DASHBOARD_DIR, html=True), name="dashboard")
