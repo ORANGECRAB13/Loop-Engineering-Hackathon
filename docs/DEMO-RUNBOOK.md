@@ -9,7 +9,7 @@ Complements `HUMAN-GUIDE.md` (setup/gates). This is what you follow in the last 
 1. Restart clean: mock API (`uvicorn mocks.hospital_api:app --port 9000`), Pomerium (`docker compose -f pomerium/docker-compose.yaml up -d`), **ONE** exporter (`python src/log_export.py` — check nothing else matches `log_export` in Task Manager first), dashboard (`uvicorn src.serve:app --port 8000`).
 2. **Re-mint the agent token** (`python src/mint_token.py`) — 12h TTL, but a fresh mint kills the expiry risk dead.
 3. **Warmup:** `python src/warmup.py` → must print all-PASS (Bedrock both models, Pomerium round-trip, DynamoDB). If Bedrock fails with "use case details": retry every 2 min; it self-resolved in ~25 min once. Escalate to the AWS booth if it persists at T-15.
-4. Run the pre-seed refresh if time allows (`python src/fanout.py --limit 40`) so "ran minutes ago" is literally true.
+4. Run the pre-seed refresh if time allows (`python src/fanout.py --limit 40 --concurrency 6`) so "ran minutes ago" is literally true. (Concurrency 6, not 8 — the single-worker mock drops ~3% of calls at 8. Never launch the full 300 batch on demo day.)
 5. Open browser tabs: dashboard main view + audit tab. Confirm the deny rows render red, SYSTEM rows dim.
 6. **Screenshot everything** (fallback stills): dashboard 3 panes, audit tab with highlighted deny, Nexla ugly-in/clean-out, swarm grid.
 
