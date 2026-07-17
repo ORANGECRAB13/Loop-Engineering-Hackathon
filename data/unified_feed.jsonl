@@ -1,0 +1,6 @@
+{"hospital_id": "H07", "doc_type": "license", "doc_id": "dr-chen", "status": "EXPIRED", "source_format": "csv"}
+{"hospital_id": "H12", "doc_type": "license", "doc_id": "site-H12-roster", "status": "ACTIVE", "source_format": "csv"}
+{"hospital_id": "H31", "doc_type": "ethics", "doc_id": "site-H31-ethics-approval", "status": "PENDING", "source_format": "xml"}
+{"hospital_id": "H03", "doc_type": "agreement", "doc_id": "site-H03-agreement", "status": "executed", "source_format": "json"}
+{"hospital_id": "H09", "doc_type": "license", "doc_id": "dr-alvarez", "status": "ACTIVE", "source_format": "csv"}
+{"hospital_id": "H23", "doc_type": "ethics", "doc_id": "site-H23-ethics-approval", "status": "PENDING", "source_format": "xml"}

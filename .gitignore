@@ -7,3 +7,7 @@ pomerium/certs/*.pem
 # Generated auth secrets from the JWT/Pomerium spike — never publish
 data/*.pem
 data/agent_token.txt
+
+# Runtime event stream written by src/run_one.py / src/loop.py -- not a
+# committed fixture (data/events.sample.jsonl is the committed fixture).
+data/events.jsonl
